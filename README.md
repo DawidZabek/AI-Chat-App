@@ -1,5 +1,6 @@
 # Gemini AI Studio
 
+Project for "BI and AI in Business" classes.
 A browser-based chat interface for the [Google Gemini API](https://ai.google.dev/), built with Flask and vanilla JavaScript.
 
 ## Features

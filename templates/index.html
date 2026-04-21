@@ -495,6 +495,48 @@ textarea:focus { border-color: var(--accent); }
 
 /* drag-over highlight */
 .chat-area.drag-over { outline: 2px dashed var(--accent); outline-offset: -4px; }
+
+/* ── Conversation history ── */
+.btn-new-chat {
+  margin: 12px 14px 0;
+  width: calc(100% - 28px);
+  background: var(--accent); border: none; color: #fff;
+  border-radius: var(--radius-sm); padding: 8px 12px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  text-align: left; transition: background .15s;
+}
+.btn-new-chat:hover { background: var(--accent-hover); }
+
+.conv-list-wrap {
+  padding: 10px 14px 4px;
+  max-height: 210px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.conv-item {
+  display: flex; align-items: center;
+  border-radius: var(--radius-sm);
+  transition: background .1s;
+}
+.conv-item:hover { background: var(--bg3); }
+.conv-item.active { background: var(--bg3); }
+.conv-title {
+  flex: 1; font-size: 12px; color: var(--text-dim);
+  padding: 5px 8px; cursor: pointer; user-select: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.conv-item.active .conv-title { color: var(--text); }
+.conv-del {
+  background: none; border: none; color: var(--text-muted);
+  cursor: pointer; font-size: 15px; padding: 3px 6px;
+  opacity: 0; transition: opacity .1s, color .1s;
+  line-height: 1; flex-shrink: 0;
+}
+.conv-item:hover .conv-del { opacity: 1; }
+.conv-del:hover { color: var(--red); }
+.conv-empty { font-size: 12px; color: var(--text-muted); padding: 6px 0; }
+
+.sidebar-sep { height: 1px; background: var(--border); margin: 8px 14px; flex-shrink: 0; }
 </style>
 </head>
 <body>
@@ -511,8 +553,18 @@ textarea:focus { border-color: var(--accent); }
 
 <div class="layout">
 
-  <!-- ── Left sidebar: config ── -->
+  <!-- ── Left sidebar ── -->
   <aside class="sidebar">
+
+    <button class="btn-new-chat" onclick="newChat()">＋ New Chat</button>
+
+    <div class="conv-list-wrap">
+      <div class="section-label" style="margin-bottom:4px">History</div>
+      <div id="conv-list"><div class="conv-empty">No saved chats yet.</div></div>
+    </div>
+
+    <div class="sidebar-sep"></div>
+
     <div class="sidebar-inner">
 
       <!-- Model -->
@@ -649,6 +701,147 @@ textarea:focus { border-color: var(--accent); }
 </div>
 
 <script>
+// ── Conversation persistence ──
+const STORAGE_KEY = 'gemini_chat_history';
+let currentConvId = null;
+
+function loadConvs() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (_) { return []; }
+}
+function saveConvs(convs) { localStorage.setItem(STORAGE_KEY, JSON.stringify(convs)); }
+
+function autoTitle() {
+  const first = history.find(m => m.role === 'user');
+  if (!first?.text) return 'New chat';
+  const t = first.text.trim();
+  return t.length > 42 ? t.slice(0, 42) + '…' : t;
+}
+
+function saveCurrentConv() {
+  if (!history.length || !currentConvId) return;
+  const convs = loadConvs();
+  const idx = convs.findIndex(c => c.id === currentConvId);
+  const conv = {
+    id: currentConvId,
+    title: autoTitle(),
+    model: getModel(),
+    systemPrompt: document.getElementById('system-prompt').value,
+    webSearch,
+    messages: history,
+    updatedAt: new Date().toISOString(),
+  };
+  if (idx >= 0) convs[idx] = conv; else convs.unshift(conv);
+  if (convs.length > 50) convs.splice(50);
+  saveConvs(convs);
+}
+
+function newChat() {
+  saveCurrentConv();
+  currentConvId = 'conv_' + Date.now();
+  history = []; totalTurns = 0; attachedFiles = [];
+  renderAttachments();
+  document.getElementById('messages').innerHTML =
+    `<div class="empty-state" id="empty-state">
+       <div class="big-icon">✦</div>
+       <p>Select a model, set a system prompt, and start chatting. Attach files or enable web search for richer responses.</p>
+     </div>`;
+  document.getElementById('logs-list').innerHTML = '';
+  document.getElementById('logs-empty').style.display = '';
+  document.getElementById('stats-content').style.display = 'none';
+  document.getElementById('stats-empty').style.display = '';
+  document.getElementById('sources-list').innerHTML = '';
+  document.getElementById('sources-empty').textContent = 'Enable web search to see sources.';
+  document.getElementById('sources-empty').style.display = '';
+  document.getElementById('stat-turns').textContent = '0';
+  renderConvList();
+}
+
+function switchConv(id) {
+  saveCurrentConv();
+  const conv = loadConvs().find(c => c.id === id);
+  if (!conv) return;
+  currentConvId = id;
+  history = conv.messages || [];
+  totalTurns = history.filter(m => m.role === 'model').length;
+  document.getElementById('stat-turns').textContent = totalTurns;
+  const sel = document.getElementById('model-select');
+  if (conv.model && [...sel.options].some(o => o.value === conv.model)) sel.value = conv.model;
+  onModelChange();
+  document.getElementById('system-prompt').value = conv.systemPrompt || '';
+  webSearch = conv.webSearch || false;
+  document.getElementById('ws-switch').classList.toggle('on', webSearch);
+  rebuildChat();
+  renderConvList();
+}
+
+function deleteConv(id, e) {
+  e.stopPropagation();
+  const convs = loadConvs().filter(c => c.id !== id);
+  saveConvs(convs);
+  if (id === currentConvId) {
+    convs.length ? switchConv(convs[0].id) : newChat();
+  } else {
+    renderConvList();
+  }
+}
+
+function renderConvList() {
+  const convs = loadConvs();
+  const list = document.getElementById('conv-list');
+  if (!convs.length) { list.innerHTML = '<div class="conv-empty">No saved chats yet.</div>'; return; }
+  list.innerHTML = '';
+  convs.forEach(conv => {
+    const item = document.createElement('div');
+    item.className = 'conv-item' + (conv.id === currentConvId ? ' active' : '');
+    item.innerHTML =
+      `<div class="conv-title" onclick="switchConv('${conv.id}')" title="${escHtml(conv.title)}">${escHtml(conv.title)}</div>` +
+      `<button class="conv-del" onclick="deleteConv('${conv.id}', event)" title="Delete">×</button>`;
+    list.appendChild(item);
+  });
+}
+
+function rebuildChat() {
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = '';
+  if (!history.length) {
+    msgs.innerHTML = `<div class="empty-state" id="empty-state">
+      <div class="big-icon">✦</div>
+      <p>Select a model, set a system prompt, and start chatting. Attach files or enable web search for richer responses.</p>
+    </div>`;
+    return;
+  }
+  history.forEach(turn => {
+    if (turn.role === 'user') {
+      addUserMessage(turn.text || '', []);
+    } else {
+      const wrap = addAiBubble();
+      if (turn.text) { renderBubble(wrap, turn.text); finalizeBubble(wrap, turn.text); }
+    }
+  });
+  scrollDown();
+}
+
+function initConversations() {
+  const convs = loadConvs();
+  if (convs.length) {
+    const conv = convs[0];
+    currentConvId = conv.id;
+    history = conv.messages || [];
+    totalTurns = history.filter(m => m.role === 'model').length;
+    document.getElementById('stat-turns').textContent = totalTurns;
+    const sel = document.getElementById('model-select');
+    if (conv.model && [...sel.options].some(o => o.value === conv.model)) sel.value = conv.model;
+    onModelChange();
+    document.getElementById('system-prompt').value = conv.systemPrompt || '';
+    webSearch = conv.webSearch || false;
+    document.getElementById('ws-switch').classList.toggle('on', webSearch);
+    rebuildChat();
+  } else {
+    currentConvId = 'conv_' + Date.now();
+  }
+  renderConvList();
+}
+
 // ── State ──
 let history = [];          // [{role, text}]
 let attachedFiles = [];    // File objects
@@ -837,6 +1030,8 @@ async function sendMessage() {
             if (aiText) history.push({ role: 'model', text: aiText });
             totalTurns++;
             document.getElementById('stat-turns').textContent = totalTurns;
+            saveCurrentConv();
+            renderConvList();
           } else if (ev.type === 'error') {
             showError(aiBubble, ev.content, ev.retry_seconds);
             addLog('ERROR: ' + ev.content, true);
@@ -991,25 +1186,7 @@ function switchTab(name) {
 }
 
 // ── Clear ──
-function clearConversation() {
-  history = [];
-  attachedFiles = [];
-  totalTurns = 0;
-  document.getElementById('messages').innerHTML =
-    `<div class="empty-state" id="empty-state">
-      <div class="big-icon">✦</div>
-      <p>Select a model, set a system prompt, and start chatting. Attach files or enable web search for richer responses.</p>
-     </div>`;
-  document.getElementById('logs-list').innerHTML = '';
-  document.getElementById('logs-empty').style.display = '';
-  document.getElementById('stats-content').style.display = 'none';
-  document.getElementById('stats-empty').style.display = '';
-  document.getElementById('sources-list').innerHTML = '';
-  document.getElementById('sources-empty').textContent = 'Enable web search to see sources.';
-  document.getElementById('sources-empty').style.display = '';
-  document.getElementById('stat-turns').textContent = '0';
-  renderAttachments();
-}
+function clearConversation() { newChat(); }
 
 // ── Helpers ──
 function setBusy(b) {
@@ -1037,7 +1214,8 @@ function escHtml(s) {
 }
 
 // Boot
-loadModels();
+async function boot() { await loadModels(); initConversations(); }
+boot();
 
 // Configure marked
 marked.setOptions({ breaks: true, gfm: true });
