@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemini AI Studio</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+:root {
+  --bg0: #0d0d0d;
+  --bg1: #161616;
+  --bg2: #1e1e1e;
+  --bg3: #272727;
+  --bg4: #303030;
+  --border: #333;
+  --border-soft: #2a2a2a;
+  --text: #e2e2e2;
+  --text-dim: #888;
+  --text-muted: #555;
+  --accent: #4f8ef7;
+  --accent-dim: #2a4a8a;
+  --accent-hover: #6aa0ff;
+  --green: #4ade80;
+  --yellow: #fbbf24;
+  --red: #f87171;
+  --user-bg: #1a2e4a;
+  --user-border: #2a4a7a;
+  --ai-bg: #1e1e1e;
+  --ai-border: #2d2d2d;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg0);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Header ── */
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+header h1 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: .3px;
+}
+.header-gem { font-size: 18px; }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+}
+.status-label { font-size: 12px; color: var(--text-dim); }
+
+/* ── Layout ── */
+.layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── Left sidebar ── */
+.sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  background: var(--bg1);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-inner {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+/* model selector */
+.model-wrap { position: relative; }
+.model-select {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+}
+.model-select:focus { border-color: var(--accent); }
+.model-arrow {
+  position: absolute; right: 9px; top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none; color: var(--text-dim);
+  font-size: 10px;
+}
+.model-custom {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--accent-dim);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 13px;
+  outline: none;
+  margin-top: 6px;
+}
+.model-custom:focus { border-color: var(--accent); }
+
+/* textarea shared */
+textarea {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  line-height: 1.5;
+}
+textarea:focus { border-color: var(--accent); }
+
+/* toggle */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+.toggle-label { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.toggle-icon { font-size: 15px; }
+.toggle-switch {
+  width: 36px; height: 20px;
+  background: var(--bg4);
+  border-radius: 10px;
+  position: relative;
+  transition: background .2s;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.toggle-switch.on { background: var(--accent); border-color: var(--accent); }
+.toggle-knob {
+  position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  transition: left .2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,.4);
+}
+.toggle-switch.on .toggle-knob { left: 18px; }
+
+.sidebar-footer {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 6px;
+}
+.btn-clear {
+  flex: 1;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: var(--radius-sm);
+  padding: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all .15s;
+}
+.btn-clear:hover { background: var(--bg4); color: var(--text); }
+
+/* ── Center chat ── */
+.chat-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-behavior: smooth;
+}
+
+.msg {
+  display: flex;
+  gap: 12px;
+  max-width: 900px;
+  width: 100%;
+  animation: fadeIn .2s ease;
+}
+.msg.user { align-self: flex-end; flex-direction: row-reverse; }
+.msg.ai   { align-self: flex-start; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+  margin-top: 2px;
+}
+.msg.user .avatar { background: var(--accent-dim); }
+.msg.ai   .avatar { background: var(--bg3); border: 1px solid var(--border); }
+
+.bubble {
+  padding: 11px 14px;
+  border-radius: var(--radius);
+  line-height: 1.6;
+  max-width: 100%;
+  word-break: break-word;
+  position: relative;
+}
+.msg.user .bubble {
+  background: var(--user-bg);
+  border: 1px solid var(--user-border);
+  border-top-right-radius: 3px;
+}
+.msg.ai .bubble {
+  background: var(--ai-bg);
+  border: 1px solid var(--ai-border);
+  border-top-left-radius: 3px;
+}
+
+/* markdown styles inside ai bubble */
+.bubble h1,.bubble h2,.bubble h3 { margin: .8em 0 .4em; font-size: 1em; color: var(--accent-hover); }
+.bubble p { margin: .4em 0; }
+.bubble ul,.bubble ol { padding-left: 1.4em; margin: .3em 0; }
+.bubble li { margin: .2em 0; }
+.bubble code:not(pre code) {
+  background: var(--bg3); border: 1px solid var(--border);
+  padding: 1px 5px; border-radius: 4px; font-size: 12px;
+  font-family: "Cascadia Code","Fira Code", monospace;
+}
+.bubble pre {
+  background: #0d1117 !important;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  margin: .6em 0;
+  font-size: 12px;
+}
+.bubble pre code { background: none !important; border: none !important; padding: 0; }
+.bubble strong { color: #fff; }
+.bubble a { color: var(--accent-hover); }
+.bubble table { border-collapse: collapse; width: 100%; margin: .5em 0; }
+.bubble th, .bubble td {
+  border: 1px solid var(--border);
+  padding: 5px 10px; font-size: 13px;
+}
+.bubble th { background: var(--bg3); }
+
+.bubble-meta {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  gap: 10px;
+}
+.copy-btn {
+  background: none; border: none; color: var(--text-muted);
+  cursor: pointer; font-size: 11px; padding: 0;
+  transition: color .15s;
+}
+.copy-btn:hover { color: var(--text); }
+
+/* file chips in user bubble */
+.file-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.file-chip {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 4px; padding: 2px 8px;
+  font-size: 11px; color: var(--text-dim);
+  display: flex; align-items: center; gap: 4px;
+}
+
+/* thinking / streaming indicator */
+.thinking {
+  display: flex; gap: 4px; align-items: center;
+  padding: 6px 0;
+}
+.thinking span {
+  width: 6px; height: 6px; background: var(--text-muted);
+  border-radius: 50%; animation: bounce 1.2s infinite;
+}
+.thinking span:nth-child(2) { animation-delay: .2s; }
+.thinking span:nth-child(3) { animation-delay: .4s; }
+@keyframes bounce {
+  0%,80%,100% { transform: scale(.8); opacity: .5; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* empty state */
+.empty-state {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: var(--text-muted); text-align: center; gap: 10px;
+  pointer-events: none;
+}
+.empty-state .big-icon { font-size: 48px; opacity: .4; }
+.empty-state p { font-size: 13px; max-width: 280px; line-height: 1.6; }
+
+/* ── Input bar ── */
+.input-bar {
+  padding: 12px 16px 14px;
+  background: var(--bg1);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.attachments-preview {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-bottom: 8px;
+}
+.att-chip {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 5px; padding: 3px 8px 3px 10px;
+  font-size: 12px; color: var(--text-dim);
+  display: flex; align-items: center; gap: 6px;
+}
+.att-chip button {
+  background: none; border: none; color: var(--text-muted);
+  cursor: pointer; font-size: 13px; line-height: 1;
+  padding: 0; transition: color .15s;
+}
+.att-chip button:hover { color: var(--red); }
+
+.input-row {
+  display: flex; align-items: flex-end; gap: 8px;
+}
+.input-row textarea {
+  flex: 1; min-height: 44px; max-height: 160px;
+  resize: none; line-height: 1.5;
+}
+.input-actions {
+  display: flex; flex-direction: column; gap: 5px; flex-shrink: 0;
+}
+.btn-icon {
+  width: 36px; height: 36px;
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text-dim); border-radius: var(--radius-sm);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 16px; transition: all .15s;
+}
+.btn-icon:hover { background: var(--bg4); color: var(--text); }
+.btn-send {
+  width: 36px; height: 36px;
+  background: var(--accent); border: none;
+  color: #fff; border-radius: var(--radius-sm);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 16px; transition: background .15s;
+}
+.btn-send:hover { background: var(--accent-hover); }
+.btn-send:disabled { background: var(--bg4); color: var(--text-muted); cursor: not-allowed; }
+.input-hint {
+  font-size: 11px; color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* ── Right panel ── */
+.right-panel {
+  width: 300px;
+  flex-shrink: 0;
+  background: var(--bg1);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tab {
+  flex: 1; padding: 10px 4px;
+  background: none; border: none; color: var(--text-dim);
+  font-size: 11px; font-weight: 600;
+  letter-spacing: .5px; text-transform: uppercase;
+  cursor: pointer; position: relative; transition: color .15s;
+}
+.tab.active { color: var(--accent); }
+.tab.active::after {
+  content: ""; position: absolute; bottom: 0; left: 0; right: 0;
+  height: 2px; background: var(--accent);
+}
+.tab:hover:not(.active) { color: var(--text); }
+
+.tab-content { display: none; flex: 1; overflow-y: auto; padding: 12px; }
+.tab-content.active { display: block; }
+
+/* logs */
+.log-entry {
+  font-size: 11px; font-family: "Cascadia Code","Courier New", monospace;
+  color: var(--text-dim); padding: 2px 0; line-height: 1.5;
+  border-bottom: 1px solid var(--border-soft);
+}
+.log-entry.err { color: var(--red); }
+#logs-empty {
+  color: var(--text-muted); font-size: 12px;
+  text-align: center; padding: 30px 0;
+}
+
+/* stats */
+.stat-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.stat-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 4px; }
+.stat-value { font-size: 22px; font-weight: 700; color: var(--text); }
+.stat-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#stats-empty {
+  color: var(--text-muted); font-size: 12px;
+  text-align: center; padding: 30px 0;
+}
+
+/* sources */
+.source-item {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+  margin-bottom: 8px; transition: border-color .15s;
+}
+.source-item:hover { border-color: var(--accent-dim); }
+.source-item a {
+  color: var(--accent-hover); font-size: 13px;
+  font-weight: 500; text-decoration: none;
+  display: block; margin-bottom: 3px;
+}
+.source-item a:hover { text-decoration: underline; }
+.source-url {
+  font-size: 11px; color: var(--text-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.source-num {
+  display: inline-block; background: var(--accent-dim);
+  color: var(--accent-hover); border-radius: 3px;
+  padding: 0 5px; font-size: 10px; font-weight: 700;
+  margin-bottom: 4px;
+}
+#sources-empty {
+  color: var(--text-muted); font-size: 12px;
+  text-align: center; padding: 30px 0;
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* drag-over highlight */
+.chat-area.drag-over { outline: 2px dashed var(--accent); outline-offset: -4px; }
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <span class="header-gem">✦</span>
+  <h1>Gemini AI Studio</h1>
+  <div class="header-right">
+    <div class="status-dot" id="status-dot"></div>
+    <span class="status-label" id="status-label">Ready</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── Left sidebar: config ── -->
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <!-- Model -->
+      <div>
+        <div class="section-label" style="display:flex;align-items:center;justify-content:space-between">
+          Model
+          <button onclick="loadModels()" id="refresh-btn"
+            style="background:none;border:none;color:var(--text-muted);font-size:12px;cursor:pointer;padding:0"
+            title="Refresh model list">↺</button>
+        </div>
+        <div class="model-wrap">
+          <select class="model-select" id="model-select" onchange="onModelChange()">
+            <option value="" disabled selected>Loading models…</option>
+            <option value="__custom__">✏️ Custom model…</option>
+          </select>
+          <span class="model-arrow">▼</span>
+        </div>
+        <input class="model-custom" id="model-custom" type="text"
+               placeholder="e.g. gemini-2.5-flash" style="display:none"
+               value="">
+        <div id="model-error" style="font-size:11px;color:var(--red);margin-top:4px;display:none"></div>
+      </div>
+
+      <!-- System prompt -->
+      <div>
+        <div class="section-label">System Prompt</div>
+        <textarea id="system-prompt" rows="5"
+          placeholder="You are a helpful assistant…">You are a helpful and knowledgeable AI assistant. Answer clearly and concisely.</textarea>
+      </div>
+
+      <!-- Web search -->
+      <div>
+        <div class="section-label">Tools</div>
+        <div class="toggle-row" onclick="toggleWebSearch()">
+          <div class="toggle-label">
+            <span class="toggle-icon">🔍</span>
+            <span>Google Web Search</span>
+          </div>
+          <div class="toggle-switch" id="ws-switch">
+            <div class="toggle-knob"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="sidebar-footer">
+      <button class="btn-clear" onclick="clearConversation()">🗑 Clear conversation</button>
+    </div>
+  </aside>
+
+  <!-- ── Center: chat ── -->
+  <main class="chat-area" id="chat-area">
+    <div class="messages" id="messages">
+      <div class="empty-state" id="empty-state">
+        <div class="big-icon">✦</div>
+        <p>Select a model, set a system prompt, and start chatting. Attach files or enable web search for richer responses.</p>
+      </div>
+    </div>
+
+    <!-- Input bar -->
+    <div class="input-bar">
+      <div class="attachments-preview" id="attachments-preview"></div>
+      <div class="input-row">
+        <textarea id="user-input" rows="1" placeholder="Type a message… (Ctrl+Enter to send)"
+          onkeydown="onKey(event)" oninput="autoResize(this)"></textarea>
+        <div class="input-actions">
+          <button class="btn-icon" title="Attach file" onclick="document.getElementById('file-input').click()">📎</button>
+          <button class="btn-send" id="send-btn" onclick="sendMessage()" title="Send (Ctrl+Enter)">➤</button>
+        </div>
+      </div>
+      <div class="input-hint">Ctrl+Enter to send · Files: images, PDF, text, audio, video</div>
+      <input type="file" id="file-input" multiple style="display:none" onchange="onFilesAdded(this.files)">
+    </div>
+  </main>
+
+  <!-- ── Right panel ── -->
+  <aside class="right-panel">
+    <div class="panel-tabs">
+      <button class="tab active" onclick="switchTab('logs')">Logs</button>
+      <button class="tab" onclick="switchTab('stats')">Stats</button>
+      <button class="tab" onclick="switchTab('sources')">Sources</button>
+    </div>
+
+    <!-- Logs tab -->
+    <div class="tab-content active" id="tab-logs">
+      <div id="logs-empty">No activity yet.</div>
+      <div id="logs-list"></div>
+    </div>
+
+    <!-- Stats tab -->
+    <div class="tab-content" id="tab-stats">
+      <div id="stats-empty">No stats yet.</div>
+      <div id="stats-content" style="display:none">
+        <div class="stat-row">
+          <div class="stat-card">
+            <div class="stat-title">Prompt tokens</div>
+            <div class="stat-value" id="stat-prompt">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Output tokens</div>
+            <div class="stat-value" id="stat-output">—</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Total tokens</div>
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-sub" id="stat-sub"></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-card">
+            <div class="stat-title">Response time</div>
+            <div class="stat-value" id="stat-time">—</div>
+            <div class="stat-sub">seconds</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Turns</div>
+            <div class="stat-value" id="stat-turns">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Model</div>
+          <div class="stat-value" id="stat-model" style="font-size:13px;word-break:break-all">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sources tab -->
+    <div class="tab-content" id="tab-sources">
+      <div id="sources-empty">Enable web search to see sources.</div>
+      <div id="sources-list"></div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+// ── State ──
+let history = [];          // [{role, text}]
+let attachedFiles = [];    // File objects
+let webSearch = false;
+let busy = false;
+let totalTurns = 0;
+
+// ── Model selection ──
+async function loadModels() {
+  const sel = document.getElementById('model-select');
+  const errEl = document.getElementById('model-error');
+  const btn = document.getElementById('refresh-btn');
+  btn.textContent = '…';
+  btn.disabled = true;
+  try {
+    const res = await fetch('/models');
+    const data = await res.json();
+    if (data.error) {
+      errEl.textContent = 'Could not load models: ' + data.error;
+      errEl.style.display = 'block';
+    } else {
+      errEl.style.display = 'none';
+    }
+    // Preserve current selection
+    const prev = sel.value;
+    // Rebuild options
+    sel.innerHTML = '';
+    (data.models || []).forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m; opt.textContent = m;
+      sel.appendChild(opt);
+    });
+    const custom = document.createElement('option');
+    custom.value = '__custom__'; custom.textContent = '✏️ Custom model…';
+    sel.appendChild(custom);
+    // Restore previous selection, otherwise prefer gemini-2.5-flash-lite
+    const preferred = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
+    if (prev && prev !== '__custom__' && [...sel.options].some(o => o.value === prev)) {
+      sel.value = prev;
+    } else {
+      const hit = preferred.find(p => [...sel.options].some(o => o.value === p));
+      sel.value = hit || (sel.options[0]?.value ?? '');
+    }
+    onModelChange();
+  } catch (e) {
+    errEl.textContent = 'Network error loading models.';
+    errEl.style.display = 'block';
+  }
+  btn.textContent = '↺';
+  btn.disabled = false;
+}
+
+function onModelChange() {
+  const sel = document.getElementById('model-select');
+  const custom = document.getElementById('model-custom');
+  custom.style.display = sel.value === '__custom__' ? 'block' : 'none';
+  if (sel.value === '__custom__') custom.focus();
+}
+
+function getModel() {
+  const sel = document.getElementById('model-select');
+  if (sel.value === '__custom__') {
+    return document.getElementById('model-custom').value.trim() || 'gemini-2.5-flash-lite';
+  }
+  return sel.value || 'gemini-2.5-flash-lite';
+}
+
+// ── Web search toggle ──
+function toggleWebSearch() {
+  webSearch = !webSearch;
+  const sw = document.getElementById('ws-switch');
+  sw.classList.toggle('on', webSearch);
+}
+
+// ── File handling ──
+function onFilesAdded(files) {
+  for (const f of files) attachedFiles.push(f);
+  renderAttachments();
+  document.getElementById('file-input').value = '';
+}
+
+function renderAttachments() {
+  const preview = document.getElementById('attachments-preview');
+  preview.innerHTML = '';
+  attachedFiles.forEach((f, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'att-chip';
+    chip.innerHTML = `${fileIcon(f.type)} ${escHtml(f.name)} <button onclick="removeFile(${i})" title="Remove">×</button>`;
+    preview.appendChild(chip);
+  });
+}
+
+function removeFile(i) {
+  attachedFiles.splice(i, 1);
+  renderAttachments();
+}
+
+function fileIcon(mime) {
+  if (mime.startsWith('image/')) return '🖼';
+  if (mime === 'application/pdf') return '📄';
+  if (mime.startsWith('text/')) return '📝';
+  if (mime.startsWith('audio/')) return '🎵';
+  if (mime.startsWith('video/')) return '🎬';
+  return '📁';
+}
+
+// ── Drag & drop ──
+const chatArea = document.getElementById('chat-area');
+chatArea.addEventListener('dragover', e => { e.preventDefault(); chatArea.classList.add('drag-over'); });
+chatArea.addEventListener('dragleave', () => chatArea.classList.remove('drag-over'));
+chatArea.addEventListener('drop', e => {
+  e.preventDefault();
+  chatArea.classList.remove('drag-over');
+  onFilesAdded(e.dataTransfer.files);
+});
+
+// ── Keyboard ──
+function onKey(e) {
+  if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+}
+
+// ── Send ──
+async function sendMessage() {
+  if (busy) return;
+  const inputEl = document.getElementById('user-input');
+  const message = inputEl.value.trim();
+  if (!message && attachedFiles.length === 0) return;
+
+  setBusy(true);
+  hideEmpty();
+
+  // Show user message
+  addUserMessage(message, attachedFiles.map(f => f.name));
+  inputEl.value = ''; inputEl.style.height = 'auto';
+
+  // Prepare form data
+  const fd = new FormData();
+  fd.append('model', getModel());
+  fd.append('system_prompt', document.getElementById('system-prompt').value);
+  fd.append('message', message);
+  fd.append('web_search', webSearch ? 'true' : 'false');
+  fd.append('history', JSON.stringify(history));
+  for (const f of attachedFiles) fd.append('files[]', f);
+
+  // Add user turn to history (text only)
+  if (message) history.push({ role: 'user', text: message });
+  attachedFiles = [];
+  renderAttachments();
+
+  // Show AI bubble (streaming)
+  const aiBubble = addAiBubble();
+  clearLogs();
+
+  try {
+    const resp = await fetch('/chat', { method: 'POST', body: fd });
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    let aiText = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop(); // keep incomplete line
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try {
+          const ev = JSON.parse(line.slice(6));
+          if (ev.type === 'chunk') {
+            aiText += ev.content;
+            renderBubble(aiBubble, aiText);
+          } else if (ev.type === 'log') {
+            addLog(ev.content, false);
+            switchTab('logs');
+          } else if (ev.type === 'done') {
+            updateStats(ev.stats, getModel());
+            updateSources(ev.sources || []);
+            finalizeBubble(aiBubble, aiText);
+            if (aiText) history.push({ role: 'model', text: aiText });
+            totalTurns++;
+            document.getElementById('stat-turns').textContent = totalTurns;
+          } else if (ev.type === 'error') {
+            showError(aiBubble, ev.content, ev.retry_seconds);
+            addLog('ERROR: ' + ev.content, true);
+          }
+        } catch (_) {}
+      }
+    }
+  } catch (err) {
+    aiBubble.querySelector('.bubble').innerHTML =
+      `<span style="color:var(--red)">⚠ Network error: ${escHtml(err.message)}</span>`;
+  }
+
+  scrollDown();
+  setBusy(false);
+}
+
+// ── Message rendering ──
+function addUserMessage(text, fileNames) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg user';
+  let chips = '';
+  if (fileNames.length)
+    chips = `<div class="file-chips">${fileNames.map(n => `<span class="file-chip">📎 ${escHtml(n)}</span>`).join('')}</div>`;
+  wrap.innerHTML = `
+    <div class="avatar">👤</div>
+    <div>
+      <div class="bubble">${text ? escHtml(text).replace(/\n/g,'<br>') : ''}${chips}</div>
+    </div>`;
+  document.getElementById('messages').appendChild(wrap);
+  scrollDown();
+}
+
+function addAiBubble() {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ai';
+  wrap.innerHTML = `
+    <div class="avatar">✦</div>
+    <div style="flex:1;min-width:0">
+      <div class="bubble"><div class="thinking"><span></span><span></span><span></span></div></div>
+      <div class="bubble-meta" style="display:none">
+        <button class="copy-btn" onclick="copyBubble(this)">⎘ Copy</button>
+      </div>
+    </div>`;
+  document.getElementById('messages').appendChild(wrap);
+  scrollDown();
+  return wrap;
+}
+
+const markedOpts = {
+  highlight: (code, lang) => {
+    if (lang && hljs.getLanguage(lang))
+      return hljs.highlight(code, { language: lang }).value;
+    return hljs.highlightAuto(code).value;
+  },
+  breaks: true, gfm: true
+};
+
+function renderBubble(wrap, text) {
+  const bubble = wrap.querySelector('.bubble');
+  bubble.innerHTML = marked.parse(text, markedOpts);
+  bubble.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+  scrollDown();
+}
+
+function finalizeBubble(wrap, text) {
+  const meta = wrap.querySelector('.bubble-meta');
+  meta.style.display = 'flex';
+}
+
+function showError(wrap, msg, retrySeconds) {
+  const bubble = wrap.querySelector('.bubble');
+  const counterId = 'retry-' + Date.now();
+  bubble.innerHTML = `<span style="color:var(--red)">⚠ ${escHtml(msg)}</span>`
+    + (retrySeconds ? ` <span id="${counterId}" style="color:var(--yellow);font-size:12px">(retry in ${retrySeconds}s)</span>` : '');
+  if (!retrySeconds) return;
+  let t = retrySeconds;
+  const iv = setInterval(() => {
+    const el = document.getElementById(counterId);
+    if (!el) { clearInterval(iv); return; }
+    t--;
+    if (t <= 0) { el.textContent = '(ready — try again)'; el.style.color = 'var(--green)'; clearInterval(iv); }
+    else el.textContent = `(retry in ${t}s)`;
+  }, 1000);
+}
+
+function copyBubble(btn) {
+  const bubble = btn.closest('.msg').querySelector('.bubble');
+  navigator.clipboard.writeText(bubble.innerText).then(() => {
+    btn.textContent = '✓ Copied'; setTimeout(() => btn.textContent = '⎘ Copy', 1500);
+  });
+}
+
+// ── Logs ──
+function clearLogs() {
+  document.getElementById('logs-list').innerHTML = '';
+  document.getElementById('logs-empty').style.display = 'none';
+}
+
+function addLog(msg, isErr) {
+  const el = document.createElement('div');
+  el.className = 'log-entry' + (isErr ? ' err' : '');
+  el.textContent = msg;
+  document.getElementById('logs-list').appendChild(el);
+}
+
+// ── Stats ──
+function updateStats(stats, model) {
+  if (!stats || !Object.keys(stats).length) return;
+  document.getElementById('stats-empty').style.display = 'none';
+  document.getElementById('stats-content').style.display = 'block';
+  document.getElementById('stat-prompt').textContent = (stats.prompt_tokens || 0).toLocaleString();
+  document.getElementById('stat-output').textContent = (stats.output_tokens || 0).toLocaleString();
+  document.getElementById('stat-total').textContent = (stats.total_tokens || 0).toLocaleString();
+  document.getElementById('stat-time').textContent = stats.elapsed_time ?? '—';
+  document.getElementById('stat-model').textContent = model;
+  const tps = stats.elapsed_time ? Math.round((stats.output_tokens || 0) / stats.elapsed_time) : 0;
+  document.getElementById('stat-sub').textContent = tps ? `~${tps} tokens/sec` : '';
+}
+
+// ── Sources ──
+function updateSources(sources) {
+  const list = document.getElementById('sources-list');
+  const empty = document.getElementById('sources-empty');
+  list.innerHTML = '';
+  if (!sources.length) {
+    empty.textContent = webSearch ? 'No sources returned.' : 'Enable web search to see sources.';
+    return;
+  }
+  empty.style.display = 'none';
+  sources.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'source-item';
+    const title = escHtml(s.title || s.uri);
+    const uri = escHtml(s.uri);
+    el.innerHTML = `
+      <div class="source-num">#${i + 1}</div>
+      <a href="${uri}" target="_blank" rel="noopener">${title}</a>
+      <div class="source-url">${uri}</div>`;
+    list.appendChild(el);
+  });
+  switchTab('sources');
+}
+
+// ── Tabs ──
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['logs','stats','sources'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ── Clear ──
+function clearConversation() {
+  history = [];
+  attachedFiles = [];
+  totalTurns = 0;
+  document.getElementById('messages').innerHTML =
+    `<div class="empty-state" id="empty-state">
+      <div class="big-icon">✦</div>
+      <p>Select a model, set a system prompt, and start chatting. Attach files or enable web search for richer responses.</p>
+     </div>`;
+  document.getElementById('logs-list').innerHTML = '';
+  document.getElementById('logs-empty').style.display = '';
+  document.getElementById('stats-content').style.display = 'none';
+  document.getElementById('stats-empty').style.display = '';
+  document.getElementById('sources-list').innerHTML = '';
+  document.getElementById('sources-empty').textContent = 'Enable web search to see sources.';
+  document.getElementById('sources-empty').style.display = '';
+  document.getElementById('stat-turns').textContent = '0';
+  renderAttachments();
+}
+
+// ── Helpers ──
+function setBusy(b) {
+  busy = b;
+  document.getElementById('send-btn').disabled = b;
+  const dot = document.getElementById('status-dot');
+  const lbl = document.getElementById('status-label');
+  dot.style.background = b ? 'var(--yellow)' : 'var(--green)';
+  dot.style.boxShadow = b ? '0 0 6px var(--yellow)' : '0 0 6px var(--green)';
+  lbl.textContent = b ? 'Generating…' : 'Ready';
+}
+
+function hideEmpty() {
+  const e = document.getElementById('empty-state');
+  if (e) e.remove();
+}
+
+function scrollDown() {
+  const m = document.getElementById('messages');
+  m.scrollTop = m.scrollHeight;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Boot
+loadModels();
+
+// Configure marked
+marked.setOptions({ breaks: true, gfm: true });
+marked.use({
+  renderer: {
+    code(code, lang) {
+      const highlighted = lang && hljs.getLanguage(lang)
+        ? hljs.highlight(code, { language: lang }).value
+        : hljs.highlightAuto(code).value;
+      return `<pre><code class="hljs">${highlighted}</code></pre>`;
+    }
+  }
+});
+</script>
+</body>
+</html>
